@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PawPaw 寵物分享平台</title>
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Microsoft JhengHei',sans-serif;
+}
+
+body{
+    background:#fff7f0;
+    color:#444;
+}
+
+header{
+    background:#ffb6b9;
+    padding:15px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    color:white;
+    position:sticky;
+    top:0;
+    z-index:100;
+}
+
+header h1{
+    font-size:28px;
+}
+
+nav button{
+    margin-left:10px;
+}
+
+button{
+    background:#ff8fab;
+    border:none;
+    padding:10px 16px;
+    border-radius:20px;
+    color:white;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+    background:#ff5d8f;
+}
+
+.container{
+    width:90%;
+    max-width:1000px;
+    margin:20px auto;
+}
+
+.card{
+    background:white;
+    border-radius:20px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 4px 10px rgba(0,0,0,0.1);
+}
+
+input,textarea{
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:2px solid #ffd6de;
+    margin-top:10px;
+    margin-bottom:15px;
+}
+
+textarea{
+    resize:none;
+    height:120px;
+}
+
+.profile{
+    display:flex;
+    align-items:center;
+    gap:15px;
+}
+
+.avatar{
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    object-fit:cover;
+    border:3px solid #ffb6b9;
+}
+
+.post-image{
+    width:100%;
+    border-radius:15px;
+    margin-top:15px;
+}
+
+.actions{
+    display:flex;
+    gap:20px;
+    margin-top:15px;
+    font-size:18px;
+}
+
+.actions span{
+    cursor:pointer;
+}
+
+.comment-box{
+    margin-top:15px;
+}
+
+.comment{
+    background:#fff0f3;
+    padding:10px;
+    border-radius:10px;
+    margin-top:8px;
+}
+
+.hidden{
+    display:none;
+}
+
+.hero{
+    background:#ffd6de;
+    border-radius:25px;
+    padding:40px;
+    text-align:center;
+    margin-bottom:25px;
+}
+
+.hero h2{
+    font-size:40px;
+    color:#ff5d8f;
+}
+
+.hero p{
+    margin-top:10px;
+}
+
+.section-title{
+    margin-bottom:15px;
+    color:#ff5d8f;
+}
+
+.notice{
+    background:#ffe5ec;
+    padding:12px;
+    border-radius:12px;
+    margin-bottom:15px;
+}
+
+</style>
+</head>
+<body>
+
+<header>
+    <h1>🐾 PawPaw</h1>
+    <nav>
+        <button onclick="showSection('home')">首頁</button>
+        <button onclick="showSection('share')">分享區</button>
+        <button id="loginNavBtn" onclick="showSection('auth')">登入 / 註冊</button>
+        <button id="logoutBtn" class="hidden" onclick="logout()">登出</button>
+    </nav>
+</header>
+
+<div class="container">
+
+    <div class="hero">
+        <h2>寵物分享交流平台</h2>
+        <p>分享毛孩日常，療癒全世界。人類的社群平台已經夠混亂了，至少貓狗還比較真誠。</p>
+    </div>
+
+    <!-- 登入註冊 -->
+    <section id="authSection" class="card">
+        <h2 class="section-title">登入 / 註冊</h2>
+
+        <div class="notice">
+            註冊後即可登入並發布貼文。
+        </div>
+
+        <input type="text" id="registerId" placeholder="輸入 ID">
+        <input type="text" id="registerName" placeholder="輸入名稱">
+        <input type="password" id="registerPassword" placeholder="輸入密碼">
+        <input type="file" id="registerAvatar" accept="image/*">
+
+        <button onclick="register()">註冊帳號</button>
+
+        <hr style="margin:20px 0;">
+
+        <input type="text" id="loginId" placeholder="登入 ID">
+        <input type="password" id="loginPassword" placeholder="登入密碼">
+
+        <button onclick="login()">登入</button>
+    </section>
+
+    <!-- 個人首頁 -->
+    <section id="homeSection" class="hidden">
+
+        <div class="card">
+            <div class="profile" id="profileInfo"></div>
+
+            <button style="margin-top:20px;" onclick="showPostForm()">
+                ＋ 新增貼文
+            </button>
+        </div>
+
+        <div id="myPosts"></div>
+    </section>
+
+    <!-- 發文區 -->
+    <section id="postSection" class="card hidden">
+        <h2 class="section-title">發布貼文</h2>
+
+        <div class="profile" id="postProfile"></div>
+
+        <input type="text" id="postTitle" placeholder="發布主題">
+
+        <textarea id="postContent" placeholder="分享你的毛孩故事..."></textarea>
+
+        <input type="file" id="postImage" accept="image/*">
+
+        <button onclick="createPost()">發布貼文</button>
+    </section>
+
+    <!-- 分享區 -->
+    <section id="shareSection" class="hidden">
+        <h2 class="section-title">大家的分享區</h2>
+
+        <div id="allPosts"></div>
+    </section>
+
+</div>
+
+<script>
+
+let users = JSON.parse(localStorage.getItem('users')) || [];
+let posts = JSON.parse(localStorage.getItem('posts')) || [];
+let currentUser = JSON.parse(localStorage.getItem('currentUser')) || null;
+
+function saveData(){
+    localStorage.setItem('users', JSON.stringify(users));
+    localStorage.setItem('posts', JSON.stringify(posts));
+    localStorage.setItem('currentUser', JSON.stringify(currentUser));
+}
+
+function showSection(section){
+    document.getElementById('authSection').classList.add('hidden');
+    document.getElementById('homeSection').classList.add('hidden');
+    document.getElementById('postSection').classList.add('hidden');
+    document.getElementById('shareSection').classList.add('hidden');
+
+    if(section === 'auth'){
+        document.getElementById('authSection').classList.remove('hidden');
+    }
+
+    if(section === 'home'){
+        if(currentUser){
+            document.getElementById('homeSection').classList.remove('hidden');
+            renderProfile();
+            renderMyPosts();
+        }else{
+            alert('請先登入');
+            document.getElementById('authSection').classList.remove('hidden');
+        }
+    }
+
+    if(section === 'share'){
+        document.getElementById('shareSection').classList.remove('hidden');
+        renderPosts();
+    }
+}
+
+function register(){
+    const id = document.getElementById('registerId').value;
+    const name = document.getElementById('registerName').value;
+    const password = document.getElementById('registerPassword').value;
+    const avatarFile = document.getElementById('registerAvatar').files[0];
+
+    if(!id || !name || !password || !avatarFile){
+        alert('請完整填寫資料');
+        return;
+    }
+
+    const reader = new FileReader();
+
+    reader.onload = function(e){
+        const avatar = e.target.result;
+
+        users.push({
+            id,
+            name,
+            password,
+            avatar
+        });
+
+        saveData();
+
+        alert('註冊成功，請重新登入');
+    }
+
+    reader.readAsDataURL(avatarFile);
+}
+
+function login(){
+    const id = document.getElementById('loginId').value;
+    const password = document.getElementById('loginPassword').value;
+
+    const user = users.find(u => u.id === id && u.password === password);
+
+    if(user){
+        currentUser = user;
+        saveData();
+
+        document.getElementById('loginNavBtn').classList.add('hidden');
+        document.getElementById('logoutBtn').classList.remove('hidden');
+
+        showSection('home');
+    }else{
+        alert('帳號或密碼錯誤');
+    }
+}
+
+function logout(){
+    currentUser = null;
+    saveData();
+
+    document.getElementById('loginNavBtn').classList.remove('hidden');
+    document.getElementById('logoutBtn').classList.add('hidden');
+
+    showSection('share');
+}
+
+function renderProfile(){
+    const profile = document.getElementById('profileInfo');
+
+    profile.innerHTML = `
+        <img src="${currentUser.avatar}" class="avatar">
+        <div>
+            <h3>${currentUser.name}</h3>
+            <p>@${currentUser.id}</p>
+        </div>
+    `;
+}
+
+function showPostForm(){
+    document.getElementById('postSection').classList.remove('hidden');
+
+    document.getElementById('postProfile').innerHTML = `
+        <img src="${currentUser.avatar}" class="avatar">
+        <div>
+            <h3>${currentUser.name}</h3>
+            <p>@${currentUser.id}</p>
+        </div>
+    `;
+}
+
+function createPost(){
+    const title = document.getElementById('postTitle').value;
+    const content = document.getElementById('postContent').value;
+    const imageFile = document.getElementById('postImage').files[0];
+
+    if(!title || !content){
+        alert('請填寫主題與內容');
+        return;
+    }
+
+    if(imageFile){
+        const reader = new FileReader();
+
+        reader.onload = function(e){
+            savePost(e.target.result);
+        }
+
+        reader.readAsDataURL(imageFile);
+    }else{
+        savePost('');
+    }
+}
+
+function savePost(image){
+    const post = {
+        userId: currentUser.id,
+        userName: currentUser.name,
+        avatar: currentUser.avatar,
+        title: document.getElementById('postTitle').value,
+        content: document.getElementById('postContent').value,
+        image,
+        likes:0,
+        comments:[]
+    };
+
+    posts.unshift(post);
+
+    saveData();
+
+    document.getElementById('postTitle').value = '';
+    document.getElementById('postContent').value = '';
+    document.getElementById('postImage').value = '';
+
+    alert('貼文發布成功');
+
+    renderPosts();
+    renderMyPosts();
+
+    showSection('share');
+}
+
+function renderPosts(){
+    const allPosts = document.getElementById('allPosts');
+
+    allPosts.innerHTML = '';
+
+    posts.forEach((post,index)=>{
+
+        let commentsHTML = '';
+
+        post.comments.forEach(comment=>{
+            commentsHTML += `
+                <div class="comment">
+                    <strong>${comment.user}</strong>：${comment.text}
+                </div>
+            `;
+        });
+
+        allPosts.innerHTML += `
+            <div class="card">
+
+                <div class="profile">
+                    <img src="${post.avatar}" class="avatar">
+                    <div>
+                        <h3>${post.userName}</h3>
+                        <p>@${post.userId}</p>
+                    </div>
+                </div>
+
+                <h2 style="margin-top:15px;">${post.title}</h2>
+
+                <p style="margin-top:10px;">${post.content}</p>
+
+                ${post.image ? `<img src="${post.image}" class="post-image">` : ''}
+
+                <div class="actions">
+                    <span onclick="likePost(${index})">❤️ ${post.likes}</span>
+                    <span onclick="focusComment(${index})">💬 留言</span>
+                </div>
+
+                <div class="comment-box">
+                    ${currentUser ? `
+                        <input type="text" id="commentInput${index}" placeholder="輸入留言...">
+                        <button onclick="addComment(${index})">送出留言</button>
+                    ` : `
+                        <button onclick="needLogin()">登入後才能留言</button>
+                    `}
+
+                    <div style="margin-top:15px;">
+                        ${commentsHTML}
+                    </div>
+                </div>
+
+            </div>
+        `;
+    });
+}
+
+function renderMyPosts(){
+    const myPosts = document.getElementById('myPosts');
+
+    myPosts.innerHTML = '<h2 class="section-title">我的貼文</h2>';
+
+    const userPosts = posts.filter(post => post.userId === currentUser.id);
+
+    userPosts.forEach(post=>{
+
+        myPosts.innerHTML += `
+            <div class="card">
+                <h3>${post.title}</h3>
+                <p style="margin-top:10px;">${post.content}</p>
+                ${post.image ? `<img src="${post.image}" class="post-image">` : ''}
+            </div>
+        `;
+    });
+}
+
+function likePost(index){
+    posts[index].likes++;
+    saveData();
+    renderPosts();
+}
+
+function addComment(index){
+
+    if(!currentUser){
+        needLogin();
+        return;
+    }
+
+    const input = document.getElementById(`commentInput${index}`);
+
+    const text = input.value;
+
+    if(!text){
+        return;
+    }
+
+    posts[index].comments.push({
+        user: currentUser.name,
+        text
+    });
+
+    saveData();
+    renderPosts();
+}
+
+function needLogin(){
+
+    const goLogin = confirm('是否有平台帳號？\n將導向登入 / 註冊頁面');
+
+    if(goLogin){
+        showSection('auth');
+    }
+}
+
+function focusComment(index){
+
+    if(!currentUser){
+        needLogin();
+        return;
+    }
+
+    setTimeout(()=>{
+        document.getElementById(`commentInput${index}`).focus();
+    },100);
+}
+
+if(currentUser){
+    document.getElementById('loginNavBtn').classList.add('hidden');
+    document.getElementById('logoutBtn').classList.remove('hidden');
+    showSection('home');
+}else{
+    showSection('share');
+}
+
+renderPosts();
+
+</script>
+</body>
+</html>
+```
